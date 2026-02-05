@@ -1,0 +1,118 @@
+import random
+import math
+
+
+def sphere_function(x):
+    return sum(xi ** 2 for xi in x)
+
+
+def hill_climbing(func, bounds, iterations=1000, epsilon=1e-6):
+    dims = len(bounds)
+    x = [random.uniform(bounds[i][0], bounds[i][1]) for i in range(dims)]
+    fx = func(x)
+    
+    step = 0.1
+    
+    for _ in range(iterations):
+        found = False
+        
+        for i in range(dims):
+            for direction in [step, -step]:
+                x_new = x[:]
+                x_new[i] = max(bounds[i][0], min(bounds[i][1], x[i] + direction))
+                fx_new = func(x_new)
+                
+                if fx_new < fx - epsilon:
+                    x, fx = x_new, fx_new
+                    found = True
+                    break
+            
+            if found:
+                break
+        
+        if not found:
+            step *= 0.5
+            if step < epsilon:
+                break
+    
+    return x, fx
+
+
+def random_local_search(func, bounds, iterations=1000, epsilon=1e-6):
+    dims = len(bounds)
+    x = [random.uniform(bounds[i][0], bounds[i][1]) for i in range(dims)]
+    fx = func(x)
+    
+    step = 0.5
+    cnt = 0
+    
+    for _ in range(iterations):
+        x_new = [x[i] + random.uniform(-step, step) for i in range(dims)]
+        x_new = [max(bounds[i][0], min(bounds[i][1], x_new[i])) for i in range(dims)]
+        
+        fx_new = func(x_new)
+        
+        if fx_new < fx:
+            diff = fx - fx_new
+            x, fx = x_new, fx_new
+            cnt = 0
+            
+            if diff < epsilon:
+                break
+        else:
+            cnt += 1
+        
+        if cnt > 50:
+            step *= 0.8
+            cnt = 0
+            
+            if step < epsilon:
+                break
+    
+    return x, fx
+
+
+def simulated_annealing(func, bounds, iterations=1000, temp=1000, cooling_rate=0.95, epsilon=1e-6):
+    dims = len(bounds)
+    x = [random.uniform(bounds[i][0], bounds[i][1]) for i in range(dims)]
+    fx = func(x)
+    
+    best_x, best_fx = x[:], fx
+    T = temp
+    
+    for _ in range(iterations):
+        if T < epsilon:
+            break
+        
+        step = T / temp * 0.5
+        x_new = [x[i] + random.uniform(-step, step) for i in range(dims)]
+        x_new = [max(bounds[i][0], min(bounds[i][1], x_new[i])) for i in range(dims)]
+        
+        fx_new = func(x_new)
+        delta = fx_new - fx
+        
+        if delta < 0 or random.random() < math.exp(-delta / T):
+            x, fx = x_new, fx_new
+            
+            if fx < best_fx:
+                best_x, best_fx = x[:], fx
+        
+        T *= cooling_rate
+    
+    return best_x, best_fx
+
+
+if __name__ == "__main__":
+    bounds = [(-5, 5), (-5, 5)]
+    
+    print("Hill Climbing:")
+    hc_solution, hc_value = hill_climbing(sphere_function, bounds)
+    print("Розв'язок:", hc_solution, "Значення:", hc_value)
+    
+    print("\nRandom Local Search:")
+    rls_solution, rls_value = random_local_search(sphere_function, bounds)
+    print("Розв'язок:", rls_solution, "Значення:", rls_value)
+    
+    print("\nSimulated Annealing:")
+    sa_solution, sa_value = simulated_annealing(sphere_function, bounds)
+    print("Розв'язок:", sa_solution, "Значення:", sa_value)
